@@ -102,6 +102,13 @@ def walk_directory(root_path: str, max_depth: int = MAX_SCAN_DEPTH) -> Generator
     root_depth = root_path.count(os.sep)
 
     for dirpath, dirnames, filenames in os.walk(root_path):
+        if is_protected_path(dirpath):
+            dirnames.clear()
+            continue
+        dirnames[:] = [
+            d for d in dirnames
+            if not is_protected_path(os.path.join(dirpath, d))
+        ]
         current_depth = dirpath.count(os.sep) - root_depth
         if current_depth >= max_depth:
             dirnames.clear()

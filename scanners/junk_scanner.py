@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import List, Dict
 
 from config import JUNK_EXTENSIONS, JUNK_FILENAMES, JUNK_FOLDERS
-from utils.file_utils import walk_directory, get_file_size_mb
+from utils.file_utils import walk_directory, get_file_size_mb, get_folder_size_mb, is_protected_path
 
 
 def scan_junk_files(root_path: str) -> List[Dict]:
@@ -38,20 +38,24 @@ def scan_junk_folders(root_path: str) -> List[Dict]:
 
     try:
         for dirpath, dirnames, _ in os.walk(root_path):
+            if is_protected_path(dirpath):
+                dirnames.clear()
+                continue
             for dirname in dirnames:
                 if dirname.lower() in [f.lower() for f in JUNK_FOLDERS]:
                     full_path = os.path.join(dirpath, dirname)
                     junk_dirs.append({
                         "path": full_path,
                         "name": dirname,
-                        "size_mb": round(get_file_size_mb(full_path), 2),
+                        "size_mb": round(get_folder_size_mb(full_path), 2),
                         "reason": f"Thư mục cache/tạm: {dirname}",
                         "category": "junk_folder",
                     })
-            # Không đi sâu vào junk folders
+            # Không đi sâu vào junk folders hoặc thư mục hệ thống được bảo vệ
             dirnames[:] = [
                 d for d in dirnames
                 if d.lower() not in [f.lower() for f in JUNK_FOLDERS]
+                and not is_protected_path(os.path.join(dirpath, d))
             ]
     except (PermissionError, OSError):
         pass
